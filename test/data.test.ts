@@ -19,7 +19,7 @@ describe('app data', () => {
     }
     expect((await get('a'.repeat(64), token)).status).toBe(200)
     expect((await get('shared.events_v-2', token)).status).toBe(200)
-    expect((await call('DELETE', '/api/data/siddur', undefined, { token })).status).toBe(405)
+    expect((await call('PATCH', '/api/data/siddur', {}, { token })).status).toBe(405)
     expect((await call('POST', '/api/data/siddur', {}, { token })).status).toBe(405)
   })
 
@@ -116,6 +116,28 @@ describe('app data', () => {
     expect((await get('siddur', b.token)).data).toMatchObject({ revision: 0, data: null })
     await put('siddur', { data: 'b-siddur' }, b.token)
     expect((await get('siddur', a.token)).data).toMatchObject({ revision: 1, data: 'a-siddur' })
+  })
+
+  it('DELETE clears one namespace for one user and restarts its revisions', async () => {
+    const a = await verifiedSession()
+    const b = await verifiedSession()
+    await put('siddur', { data: 1 }, a.token)
+    await put('siddur', { data: 2 }, a.token)
+    await put('mishna', { data: 'keep' }, a.token)
+    await put('siddur', { data: 'other user' }, b.token)
+
+    expect((await call('DELETE', '/api/data/siddur')).status).toBe(401)
+    const empty = { namespace: 'siddur', revision: 0, updatedAt: null, data: null }
+    const del = await call('DELETE', '/api/data/siddur', undefined, { token: a.token })
+    expect(del.status).toBe(200)
+    expect(del.data).toEqual(empty)
+    expect((await get('siddur', a.token)).data).toEqual(empty)
+    expect((await get('mishna', a.token)).data).toMatchObject({ revision: 1, data: 'keep' })
+    expect((await get('siddur', b.token)).data).toMatchObject({ revision: 1, data: 'other user' })
+
+    // Nothing left to delete is still a success, and a stale writer cannot restore the old row.
+    expect((await call('DELETE', '/api/data/siddur', undefined, { token: a.token })).status).toBe(200)
+    expect((await put('siddur', { data: 3, baseRevision: 2 }, a.token)).status).toBe(409)
   })
 
   it('removes a deleted account\'s rows', async () => {

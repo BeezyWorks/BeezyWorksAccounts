@@ -69,10 +69,10 @@ export async function deleteUserData(env: Env, userId: string) {
 }
 
 export async function handleData(request: Request, env: Env): Promise<Response> {
-  if (!['GET', 'PUT'].includes(request.method)) {
+  if (!['GET', 'PUT', 'DELETE'].includes(request.method)) {
     return new Response(JSON.stringify({ error: 'method not allowed' }), {
       status: 405,
-      headers: { 'content-type': 'application/json', allow: 'GET, PUT, OPTIONS' },
+      headers: { 'content-type': 'application/json', allow: 'GET, PUT, DELETE, OPTIONS' },
     })
   }
 
@@ -93,6 +93,11 @@ export async function handleData(request: Request, env: Env): Promise<Response> 
 
   if (request.method === 'GET') {
     return Response.json(record(namespace, await current(env, userId, namespace)), { headers: noStore })
+  }
+
+  if (request.method === 'DELETE') {
+    await env.DB.prepare('DELETE FROM app_data WHERE user_id = ? AND namespace = ?').bind(userId, namespace).run()
+    return Response.json(record(namespace, null), { headers: noStore })
   }
 
   const declared = Number(request.headers.get('content-length'))
