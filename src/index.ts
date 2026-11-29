@@ -1,6 +1,7 @@
 import { getAppleConfig } from './apple'
 import { AUTH_BASE_PATH, OAUTH_CONSENT_PAGE, OAUTH_SIGN_IN_PAGE, createAuth } from './auth'
 import { DATA_BASE_PATH, handleData } from './data'
+import { FEEDBACK_BASE_PATH, handleFeedback } from './feedback'
 import { CORS_METHODS, withCors, allowedOrigin } from './cors'
 import { handleHandoff } from './handoff'
 import { handleStart } from './start'
@@ -48,7 +49,8 @@ export default {
       pathname.startsWith('/.well-known/oauth-') ||
       pathname.startsWith('/.well-known/openid-')
     const isData = pathname === DATA_BASE_PATH || pathname.startsWith(`${DATA_BASE_PATH}/`)
-    if (isAuth || isData) {
+    const isFeedback = pathname === FEEDBACK_BASE_PATH || pathname.startsWith(`${FEEDBACK_BASE_PATH}/`)
+    if (isAuth || isData || isFeedback) {
       const origin = allowedOrigin(request, env)
       if (request.method === 'OPTIONS' && request.headers.has('access-control-request-method')) {
         const res = new Response(null, {
@@ -62,6 +64,7 @@ export default {
         return withCors(res, origin)
       }
       if (isData) return withCors(await handleData(request, env), origin)
+      if (isFeedback) return withCors(await handleFeedback(request, env), origin)
       if (request.method === 'POST' && pathname === `${AUTH_BASE_PATH}/oauth2/register`) {
         const rejected = await checkRegistration(request, env)
         if (rejected) return withCors(rejected, origin)

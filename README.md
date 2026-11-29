@@ -23,6 +23,8 @@ Provider console setup (Google, Apple, Resend, DNS) is in [`docs/SETUP.md`](docs
 | `GET /handoff?return=<url>` | Web social sign-in handoff. `return` must be an http(s) URL whose origin is in `TRUSTED_ORIGINS`, or a custom-scheme app URL whose `scheme://` is listed there (see Native apps); else 400 plain text. With a cookie session, 302 to `<return>#ott=<one-time token>` (valid 3 minutes); with none, 302 to `<return>#error=no_session`. `no-store`, `no-referrer`. |
 | `GET /oauth/sign-in`, `GET /oauth/consent` | Pages for the OAuth server below (sign-in, then "Allow / Deny"); reached only through `/api/auth/oauth2/authorize`. |
 | `/.well-known/oauth-authorization-server/api/auth`, `/.well-known/oauth-protected-resource` | OAuth discovery (also under `/api/auth/.well-known/...`). |
+| `POST /api/feedback` | In-app reports from any app; session optional (attached when present). See Feedback below. |
+| `GET /api/feedback`, `GET/PATCH /api/feedback/:id` | Admin only (`Authorization: Bearer $FEEDBACK_ADMIN_TOKEN`): read and triage reports. |
 | `GET /health` | `{ "ok": true }` |
 
 Notes for clients:
@@ -87,6 +89,24 @@ Notes for clients:
   `GET, POST, PUT, DELETE, OPTIONS` and headers `content-type, authorization`. Other origins get none.
   Better Auth itself only emits `Expose-Headers` (bearer plugin), so the Worker adds the rest.
 
+- Feedback (`/api/feedback`), shared by every app. `POST` body:
+  `{ app, kind, message, context?, contact?, appVersion?, platform?, locale?, id? }`. `app` is the
+  app's namespace (`limud`, `siddur`, ...), `kind` a short slug the app chooses (`definition`,
+  `text`, `bug`, `idea`, `other`), `message` 1-5000 chars, `context` any JSON up to 16 KB (where the
+  user was, their settings), `id` an optional client id (8-64 of `[A-Za-z0-9_-]`) that makes retries
+  idempotent. A bearer/cookie session, if sent and valid, sets `userId`; a bad one is ignored.
+  `201 { id }`; 400 bad input, 413 too large, 429 over 20 per IP per hour. Admin: `GET
+  /api/feedback?app=&status=open|triaged|resolved|wontfix|all&since=<ms>&limit=<1-200>` (oldest
+  first, default `status=open`, `limit=50`) gives `{ items: [...] }`; `PATCH /api/feedback/:id
+  { status?, resolution? }` triages. Deleting an account clears `userId` and `contact` on its
+  reports. Table: `feedback` (`migrations/0004_feedback.sql`). Triage from a shell:
+
+  ```sh
+  curl -s -H "Authorization: Bearer $FEEDBACK_ADMIN_TOKEN" 'https://auth.baderech.app/api/feedback?app=limud'
+  curl -s -X PATCH -H "Authorization: Bearer $FEEDBACK_ADMIN_TOKEN" -H 'content-type: application/json' \
+    -d '{"status":"resolved","resolution":"Fixed the gloss"}' https://auth.baderech.app/api/feedback/<id>
+  ```
+
 - Display name: `displayName ?? \`${firstName} ${lastName}\``, falling back to `name`.
   Better Auth's `name` is kept in sync server-side (displayName, else "first last",
   else the existing name) whenever `firstName`/`lastName`/`displayName` change.
@@ -117,6 +137,7 @@ Defaults for vars live in `wrangler.jsonc`; secrets are set with `wrangler secre
 | `APPLE_TEAM_ID` | secret | Apple developer Team ID. |
 | `APPLE_KEY_ID` | secret | Key ID of the Sign in with Apple key. |
 | `APPLE_PRIVATE_KEY` | secret | Contents of the `.p8` file (literal `\n` is accepted). |
+| `FEEDBACK_ADMIN_TOKEN` | secret | Bearer for reading/triaging `/api/feedback` (`openssl rand -base64 32`). Unset = no admin access. |
 
 Apple is enabled only when the team id, key id, private key and at least one of
 services id / bundle id are set. The client-secret JWT is generated at runtime

@@ -13,6 +13,8 @@ export interface Env {
   APPLE_PRIVATE_KEY?: string
   /** Shared with Tavshil's ACCOUNT_EVENTS_SECRET; authenticates account-deleted notices. */
   TAVSHIL_EVENTS_SECRET?: string
+  /** Bearer for reading and triaging feedback (GET/PATCH /api/feedback). Unset = no admin access. */
+  FEEDBACK_ADMIN_TOKEN?: string
 
   // Service bindings
   TAVSHIL?: Fetcher

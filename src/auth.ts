@@ -4,6 +4,7 @@ import { betterAuth } from 'better-auth'
 import { bearer, jwt, oneTimeToken } from 'better-auth/plugins'
 import { decodeJwt } from 'jose'
 import { deleteUserData } from './data'
+import { detachUserFeedback } from './feedback'
 import { getAppleClientSecret, getAppleConfig, revokeAppleToken } from './apple'
 import { resetMail, sendMail, verificationMail } from './email'
 import { parseList, type Env } from './env'
@@ -169,6 +170,7 @@ export async function createAuth(env: Env) {
         // The FK cascade should already do this; delete explicitly in case D1 does not enforce it.
         afterDelete: async (user) => {
           await deleteUserData(env, user.id)
+          await detachUserFeedback(env, user.id)
           await notifyTavshil(env, user.id)
         },
         beforeDelete: async (user) => {
