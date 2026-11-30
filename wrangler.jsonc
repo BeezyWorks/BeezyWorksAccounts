@@ -18,7 +18,10 @@
 	"services": [{ "binding": "TAVSHIL", "service": "tavshil" }],
 	// Non-secret config. Secrets (BETTER_AUTH_SECRET, RESEND_API_KEY, GOOGLE_*,
 	// APPLE_TEAM_ID/KEY_ID/PRIVATE_KEY, TAVSHIL_EVENTS_SECRET) are set with `wrangler secret put`.
+	// Daily feedback digest (src/feedbackDigest.ts), 13:00 UTC = morning in New York.
+	"triggers": { "crons": ["0 13 * * *"] },
 	"vars": {
+		"FEEDBACK_DIGEST_TO": "mattaniah@beezyworks.com",
 		"BETTER_AUTH_URL": "https://auth.baderech.app",
 		"EMAIL_FROM": "Baderech <noreply@baderech.app>",
 		"TRUSTED_ORIGINS": "tavshil://,mishnaapp://,limudbaderech://,https://limud.baderech.app,https://mishna.baderech.app,siddurone://,https://siddur.baderech.app,https://tefila.baderech.app,https://siddur.one,https://beitecha.baderech.app,https://tavshil.baderech.app",

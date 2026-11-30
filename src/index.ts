@@ -3,6 +3,7 @@ import { AUTH_BASE_PATH, OAUTH_CONSENT_PAGE, OAUTH_SIGN_IN_PAGE, createAuth } fr
 import { DATA_BASE_PATH, handleData } from './data'
 import { FEEDBACK_BASE_PATH, handleFeedback } from './feedback'
 import { CORS_METHODS, withCors, allowedOrigin } from './cors'
+import { sendFeedbackDigest } from './feedbackDigest'
 import { handleHandoff } from './handoff'
 import { handleStart } from './start'
 import type { Env } from './env'
@@ -73,5 +74,10 @@ export default {
       return withCors(await auth.handler(request), origin)
     }
     return new Response('Not found', { status: 404 })
+  },
+  /** Cron Trigger (wrangler.jsonc `triggers`): the daily feedback digest. */
+  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+    const sent = await sendFeedbackDigest(env)
+    console.log(`[feedback digest] sent ${sent}`)
   },
 }

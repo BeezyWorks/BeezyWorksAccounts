@@ -92,3 +92,25 @@ describe('feedback', () => {
     expect(after.data).toMatchObject({ userId: null, contact: null, message: 'Wrong gloss' })
   })
 })
+
+describe('feedback digest', () => {
+  it('emails each new report once, with its context, and nothing when there is none', async () => {
+    const { sendFeedbackDigest } = await import('../src/feedbackDigest')
+    const { devOutbox } = await import('../src/email')
+    const env = { ...baseEnv, FEEDBACK_DIGEST_TO: 'me@example.test' }
+    await sendFeedbackDigest(env) // drain whatever earlier tests filed
+    const before = devOutbox.length
+    expect(await sendFeedbackDigest(env)).toBe(0)
+    expect(devOutbox.length).toBe(before)
+
+    await report({ app: 'siddur', kind: 'text', message: 'Missing word in Ashrei', context: { where: { tefila: 'mincha' } }, appVersion: '10.55.0' })
+    expect(await sendFeedbackDigest({ ...baseEnv })).toBe(0) // no recipient configured
+    expect(await sendFeedbackDigest(env)).toBe(1)
+    const mail = devOutbox[devOutbox.length - 1]
+    expect(mail.to).toBe('me@example.test')
+    expect(mail.text).toContain('Missing word in Ashrei')
+    expect(mail.text).toContain('"tefila": "mincha"')
+    expect(mail.text).toContain('v10.55.0')
+    expect(await sendFeedbackDigest(env)).toBe(0) // already sent
+  })
+})

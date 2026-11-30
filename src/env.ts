@@ -30,6 +30,8 @@ export interface Env {
   APPLE_SERVICES_ID?: string
   /** Comma-separated iOS bundle IDs whose native id tokens are accepted. */
   APPLE_APP_BUNDLE_IDS?: string
+  /** Where the daily feedback digest goes. Unset = no digest. */
+  FEEDBACK_DIGEST_TO?: string
   /** Comma-separated redirect URIs OAuth clients may register (see src/redirects.ts). */
   MCP_REDIRECT_URIS?: string
 }

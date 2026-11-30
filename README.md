@@ -107,6 +107,12 @@ Notes for clients:
     -d '{"status":"resolved","resolution":"Fixed the gloss"}' https://auth.baderech.app/api/feedback/<id>
   ```
 
+  Daily digest: a Cron Trigger (`0 13 * * *`, `triggers` in `wrangler.jsonc`) runs `sendFeedbackDigest`
+  (`src/feedbackDigest.ts`): every open report not yet emailed (oldest first, up to 50) goes in one
+  plain-text email to `FEEDBACK_DIGEST_TO`, one pasteable block per report with its context, then
+  gets `digested_at` set (`migrations/0005`). No new reports, no email. Resend sends it, so it needs
+  `RESEND_API_KEY`.
+
 - Display name: `displayName ?? \`${firstName} ${lastName}\``, falling back to `name`.
   Better Auth's `name` is kept in sync server-side (displayName, else "first last",
   else the existing name) whenever `firstName`/`lastName`/`displayName` change.
@@ -137,6 +143,7 @@ Defaults for vars live in `wrangler.jsonc`; secrets are set with `wrangler secre
 | `APPLE_TEAM_ID` | secret | Apple developer Team ID. |
 | `APPLE_KEY_ID` | secret | Key ID of the Sign in with Apple key. |
 | `APPLE_PRIVATE_KEY` | secret | Contents of the `.p8` file (literal `\n` is accepted). |
+| `FEEDBACK_DIGEST_TO` | var | Where the daily feedback digest is emailed. Unset = no digest. |
 | `FEEDBACK_ADMIN_TOKEN` | secret | Bearer for reading/triaging `/api/feedback` (`openssl rand -base64 32`). Unset = no admin access. |
 
 Apple is enabled only when the team id, key id, private key and at least one of
