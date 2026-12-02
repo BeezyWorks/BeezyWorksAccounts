@@ -156,7 +156,8 @@ export async function sendFeedbackDigest(env: Env): Promise<number> {
   const apps = [...new Set(rows.map((r) => ident(r.app)))].join(', ')
   const header =
     `${rows.length} new report${rows.length === 1 ? '' : 's'} (${apps}). ` +
-    `Paste one block, with the safety notice, into Claude Code in that app's repo.\n\n${PREAMBLE}`
+    `To fix them, paste this whole email, down to the FOR THE HUMAN line, into Claude Code in that app's repo. ` +
+    `The safety notice below goes with the reports.\n\n${PREAMBLE}`
   const body = rows.map(formatReport).join('\n\n----------------------------------------\n\n')
   const footer = more > 0 ? `\n\n(More reports are waiting; they come in the next digest.)` : ''
   const text = `${header}\n\n${body}${footer}\n\n${OWNER_FOOTER}\n`
