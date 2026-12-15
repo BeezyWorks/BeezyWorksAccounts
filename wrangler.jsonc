@@ -24,7 +24,7 @@
 		"FEEDBACK_DIGEST_TO": "mattaniah@beezyworks.com",
 		"BETTER_AUTH_URL": "https://auth.baderech.app",
 		"EMAIL_FROM": "Baderech <noreply@baderech.app>",
-		"TRUSTED_ORIGINS": "tavshil://,mishnaapp://,limudbaderech://,https://limud.baderech.app,https://mishna.baderech.app,siddurone://,https://siddur.baderech.app,https://tefila.baderech.app,https://siddur.one,https://beitecha.baderech.app,https://tavshil.baderech.app",
+		"TRUSTED_ORIGINS": "tavshil://,mishnaapp://,limudbaderech://,https://limud.baderech.app,https://mishna.baderech.app,siddurone://,https://siddur.baderech.app,https://tefila.baderech.app,https://siddur.one,https://beitecha.baderech.app,https://tavshil.baderech.app,https://halacha.baderech.app",
 		"COOKIE_DOMAIN": "baderech.app",
 		"APPLE_SERVICES_ID": "com.beezyworks.accounts",
 		"APPLE_APP_BUNDLE_IDS": "com.beezyworks.siddurone,com.beezyworks.mishnabaderech,com.beezyworks.limudbaderech",
