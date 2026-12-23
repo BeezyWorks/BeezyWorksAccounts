@@ -21,12 +21,14 @@ export const AUTH_BASE_PATH = '/api/auth'
  */
 export const MCP_RESOURCE = 'https://beitecha.baderech.app/mcp'
 export const TAVSHIL_RESOURCE = 'https://tavshil.baderech.app/mcp'
+export const TIMERS_RESOURCE = 'https://timers.baderech.app/mcp'
 export const MCP_RESOURCES = [
   { identifier: MCP_RESOURCE, name: 'Beitecha MCP', allowedScopes: ['openid', 'offline_access', 'beitecha:write'] },
   { identifier: TAVSHIL_RESOURCE, name: 'Tavshil MCP', allowedScopes: ['openid', 'offline_access', 'tavshil:write'] },
+  { identifier: TIMERS_RESOURCE, name: 'All the Timers MCP', allowedScopes: ['openid', 'offline_access', 'timers:write'] },
 ]
 /** Every scope a client may register for; the per-resource `allowedScopes` narrow it at token time. */
-export const MCP_SCOPES = ['openid', 'offline_access', 'beitecha:write', 'tavshil:write']
+export const MCP_SCOPES = ['openid', 'offline_access', 'beitecha:write', 'tavshil:write', 'timers:write']
 export const OAUTH_SIGN_IN_PAGE = '/oauth/sign-in'
 export const OAUTH_CONSENT_PAGE = '/oauth/consent'
 
@@ -66,7 +68,7 @@ export async function createAuth(env: Env) {
       expo(),
       bearer(),
       oneTimeToken({ expiresIn: 3 }),
-      // OAuth server for the apps' MCP endpoints (Beitecha, Tavshil) (the mcp plugin is the OAuth provider; never add oauthProvider()).
+      // OAuth server for the apps' MCP endpoints (Beitecha, Tavshil, All the Timers) (the mcp plugin is the OAuth provider; never add oauthProvider()).
       jwt(),
       mcp({
         loginPage: OAUTH_SIGN_IN_PAGE,

@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { calculateJwkThumbprint, createLocalJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose'
 import { requireMcpAuth } from '@better-auth/mcp'
 import { describe, expect, it } from 'vitest'
-import { TAVSHIL_RESOURCE, createAuth, MCP_RESOURCE } from '../src/auth'
+import { TAVSHIL_RESOURCE, TIMERS_RESOURCE, createAuth, MCP_RESOURCE } from '../src/auth'
 import worker from '../src/index'
 import { baseEnv, call, ORIGIN, PASSWORD, signUp, lastMail, verifiedSession } from './helpers'
 
@@ -281,8 +281,8 @@ describe('existing sign-in is untouched', () => {
   })
 })
 
-describe('multiple MCP resources (Beitecha and Tavshil)', () => {
-  const ALL = 'openid offline_access beitecha:write tavshil:write'
+describe('multiple MCP resources (Beitecha, Tavshil and All the Timers)', () => {
+  const ALL = 'openid offline_access beitecha:write tavshil:write timers:write'
   const exchange = (clientId: string, code: string, verifier: string, resource: string) =>
     token({ grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: REDIRECT, client_id: clientId, resource })
 
@@ -310,16 +310,17 @@ describe('multiple MCP resources (Beitecha and Tavshil)', () => {
 
   it('never gives one app its sibling\'s write scope, even when the client asked for both', async () => {
     const clientId = (await registerClient({ scope: ALL })).data.client_id as string
-    for (const [resource, want, other] of [
-      [MCP_RESOURCE, 'beitecha:write', 'tavshil:write'],
-      [TAVSHIL_RESOURCE, 'tavshil:write', 'beitecha:write'],
-    ]) {
+    for (const [resource, want, others] of [
+      [MCP_RESOURCE, 'beitecha:write', ['tavshil:write', 'timers:write']],
+      [TAVSHIL_RESOURCE, 'tavshil:write', ['beitecha:write', 'timers:write']],
+      [TIMERS_RESOURCE, 'timers:write', ['beitecha:write', 'tavshil:write']],
+    ] as const) {
       const { code, verifier } = await authorize({ clientId, scope: ALL, resource })
       const t = await exchange(clientId, code, verifier, resource)
       expect(t.status, JSON.stringify(t.data)).toBe(200)
       const { payload } = await jwtVerify(t.data.access_token, await jwks(), { issuer: ISSUER, audience: resource })
       expect(String(payload.scope).split(' ')).toContain(want)
-      expect(String(payload.scope).split(' ')).not.toContain(other)
+      for (const other of others) expect(String(payload.scope).split(' ')).not.toContain(other)
     }
   })
 
